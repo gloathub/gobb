@@ -47,6 +47,16 @@ check "BB reader feature" ":bb" \
 check "Gobb reader feature" ":gobb" \
   "$GOBB" -e '#?(:gobb :gobb :default :other)'
 
+check "required source Gobb reader feature" ":gobb" \
+  "$GOBB" --classpath test/fixtures/classpath -e \
+  "(require '[gobb.fixture.reader-feature :as feature])
+   (prn feature/selected)"
+
+check "load-file Gobb reader feature" ":gobb" \
+  "$GOBB" -e \
+  "(load-file \"test/fixtures/classpath/gobb/fixture/reader_feature.cljc\")
+   (prn gobb.fixture.reader-feature/selected)"
+
 check "splicing reader feature" "[1 2]" \
   "$GOBB" -e '[#?@(:bb [1 2] :default [3])]'
 

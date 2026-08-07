@@ -732,9 +732,12 @@
 
 (defn initialize-runtime! []
   ;; Babashka reads shared .cljc sources as both Clojure and Babashka. Keep
-  ;; Glojure's default :glj feature and opt this embedding into :clj and :bb.
+  ;; Glojure's default :glj feature and opt this embedding into :clj, :bb, and
+  ;; :gobb. The reader feature must be global so require and load-file see the
+  ;; same feature set as top-level CLI evaluation.
   (github.com:glojurelang:glojure:pkg:reader.EnableFeature "clj")
   (github.com:glojurelang:glojure:pkg:reader.EnableFeature "bb")
+  (github.com:glojurelang:glojure:pkg:reader.EnableFeature "gobb")
   (github.com:glojurelang:glojure:pkg:runtime.SetSourceTransformer
    (fn [_filename source]
      (rewrite-known-java-regex-source source)))
