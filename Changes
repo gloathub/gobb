@@ -1,3 +1,8 @@
+- version: 0.1.6
+  date:    Sat Aug  8 03:51:56 PM EDT 2026
+  changes:
+  - Enable Gobb reader feature for loaded sources
+
 - version: 0.1.5
   date:    Thu Aug  6 01:23:30 PM EDT 2026
   changes:
