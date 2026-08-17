@@ -349,6 +349,22 @@ check "clojurestar.deps require-deps pinned Gist cache" \
       :refer [add sub]])
    (sub (add 20 30) 8)"
 
+github_cache="$tmp/github-gitlibs/github/fixture/library/$gist_revision/src"
+mkdir -p "$github_cache"
+cat > "$github_cache/github_fixture.clj" <<'EOF'
+(ns github-fixture)
+(defn answer [] 42)
+EOF
+
+check "clojurestar.deps require-deps pinned GitHub cache" \
+  '42' \
+  env GOBB_GITLIBS_DIR="$tmp/github-gitlibs" "$GOBB" -e \
+  "(require '[clojurestar.deps :refer [require-deps]])
+   (require-deps
+    '[\"github:fixture/library/$gist_revision/src/github_fixture.clj\"
+      :refer [answer]])
+   (answer)"
+
 compiled="$tmp/project-program"
 GOBB_GLOAT="$GOBB_GLOAT" \
   "$GOBB" --config "$projects/basic/build.edn" \

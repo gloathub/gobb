@@ -262,7 +262,7 @@ portable Clojure source can be loaded; JVM bytecode-only libraries remain
 outside Gobb's architecture. Maven dependency resolution additionally uses
 `curl` and `unzip` on the native host.
 
-Scripts can acquire and import Maven or Gist dependencies through the portable
+Scripts can acquire and import Maven, Gist, or GitHub source-file dependencies through the portable
 ClojureStar facade:
 
 ```clojure
@@ -277,16 +277,22 @@ ClojureStar facade:
 Literal libspec vectors do not need quoting; quoted vectors remain compatible.
 Libspecs accept `:as` or an explicit `:refer [...]` list. An optional leading
 map accepts `:mvn/local-repo` and `:gitlibs/dir`; `:cache-dir` remains a
-compatibility alias for the Gist cache root.
+compatibility alias for the source-file cache root.
 A pinned Gist file accepts either `gist:<owner>/<id>/<file>@<revision>` or
 `gist:<owner>/<id>/<revision>/<file>`; both forms use the same cache entry.
+A GitHub source file accepts either
+`github:<owner>/<repo>/<ref>/<path.clj|cljc>` or the equivalent
+`github:<owner>/<repo>/blob/<ref>/<path.clj|cljc>` form. Refs occupy one path
+segment; full commit SHAs reuse persistent cache while named refs refresh in a
+new process. Selected files must be self-contained and begin with an `ns` form.
 
 An explicit `:mvn/local-repo` takes precedence over
 `GOBB_MAVEN_REPOSITORY`, then `GRENADINE_MAVEN_REPOSITORY`; otherwise Maven
-artifacts use the `m2` directory under the normal Gobb cache. Git checkouts and
-Gist source use `GOBB_GITLIBS_DIR`, then `GRENADINE_GITLIBS_DIR`, then a `gobb` directory
+artifacts use the `m2` directory under the normal Gobb cache. Git checkouts,
+Gist source, and GitHub source use `GOBB_GITLIBS_DIR`, then
+`GRENADINE_GITLIBS_DIR`, then a `gobb` directory
 under `GITLIBS`, before falling back to the normal Gobb cache. Gists are stored
-under `gist/` in that effective root.
+under `gist/` and GitHub files under `github/` in that effective root.
 
 Gobb supplies `org.clojure/clojure` and `org.clojure/clojurescript`, so those
 coordinates and their transitive trees are not acquired. Explicit dependencies

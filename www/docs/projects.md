@@ -75,10 +75,15 @@ For dependency-acquiring namespace imports, use the portable facade:
 
 Literal vectors use require-style syntax without quoting. Quoted vectors remain
 supported. An optional leading map accepts `:mvn/local-repo` and
-`:gitlibs/dir`; `:cache-dir` remains a compatibility alias for the Gist cache
+`:gitlibs/dir`; `:cache-dir` remains a compatibility alias for the source-file cache
 root. Libspecs accept `:as` or explicit `:refer [...]`.
 A pinned Gist file accepts either `gist:<owner>/<id>/<file>@<revision>` or
 `gist:<owner>/<id>/<revision>/<file>`; both forms use the same cache entry.
+A GitHub source file accepts either
+`github:<owner>/<repo>/<ref>/<path.clj|cljc>` or the equivalent
+`github:<owner>/<repo>/blob/<ref>/<path.clj|cljc>` form. Refs occupy one path
+segment; full commit SHAs reuse persistent cache while named refs refresh in a
+new process. Selected files must be self-contained and begin with an `ns` form.
 
 `org.clojure/clojure` and `org.clojure/clojurescript` are supplied by Gobb and
 terminate dependency expansion. Directly declared libraries such as
@@ -97,10 +102,10 @@ Maven artifacts use an explicit `:mvn/local-repo`, then
 `GOBB_MAVEN_REPOSITORY`, then `GRENADINE_MAVEN_REPOSITORY`, or the `m2`
 directory beneath that default cache root.
 
-Git checkouts and Gist source use `GOBB_GITLIBS_DIR`, then
+Git checkouts, Gist source, and GitHub source use `GOBB_GITLIBS_DIR`, then
 `GRENADINE_GITLIBS_DIR`, then a `gobb` directory under `GITLIBS`, or the
-`gitlibs` directory beneath the default cache root. Gists live under `gist/` in
-that effective root.
+`gitlibs` directory beneath the default cache root. Gists live under `gist/`
+and GitHub files under `github/` in that effective root.
 
 Run `gobb prepare` to resolve and cache a project's dependencies without
 executing code. Inspect the result with:
