@@ -293,7 +293,7 @@ check "clojurestar.deps require-deps Maven dependency" \
   "(require '[clojurestar.deps :refer [require-deps]])
    (require-deps
     {:mvn/local-repo \"./runtime-m2\"}
-   '[\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
+   [\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
    (prn (fixture/value))"
 [[ ! -e "$tmp/ignored-m2" ]] ||
   fail ":mvn/local-repo did not override GRENADINE_MAVEN_REPOSITORY"
