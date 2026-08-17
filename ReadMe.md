@@ -275,13 +275,16 @@ ClojureStar facade:
 ```
 
 Literal libspec vectors do not need quoting; quoted vectors remain compatible.
-Libspecs accept `:as` or an explicit `:refer [...]` list.
+Libspecs accept `:as` or an explicit `:refer [...]` list. An optional leading
+map accepts `:mvn/local-repo` and `:gitlibs/dir`; `:cache-dir` remains a
+compatibility alias for the Gist cache root.
 
 An explicit `:mvn/local-repo` takes precedence over
 `GOBB_MAVEN_REPOSITORY`, then `GRENADINE_MAVEN_REPOSITORY`; otherwise Maven
-artifacts use the `m2` directory under the normal Gobb cache. Git checkouts use
-`GOBB_GITLIBS_CACHE`, then `GRENADINE_GITLIBS_CACHE`, then a `gobb` directory
-under `GITLIBS`, before falling back to the normal Gobb cache.
+artifacts use the `m2` directory under the normal Gobb cache. Git checkouts and
+Gist source use `GOBB_GITLIBS_DIR`, then `GRENADINE_GITLIBS_DIR`, then a `gobb` directory
+under `GITLIBS`, before falling back to the normal Gobb cache. Gists are stored
+under `gist/` in that effective root.
 
 Gobb supplies `org.clojure/clojure` and `org.clojure/clojurescript`, so those
 coordinates and their transitive trees are not acquired. Explicit dependencies

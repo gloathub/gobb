@@ -62,6 +62,7 @@
 (defn- required-host
   []
   {:home-dir #(str (fs/home))
+   :gitlibs-dir project/gitlibs-cache-root
    :file-exists? fs/regular-file?
    :mkdirs! #(do (fs/create-dirs %) nil)
    :delete! #(do (fs/delete-if-exists %) nil)

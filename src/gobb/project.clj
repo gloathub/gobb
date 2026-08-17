@@ -191,8 +191,8 @@
       (not-empty (os.Getenv shared-name))))
 
 (defn gitlibs-cache-root []
-  (or (environment-path "GOBB_GITLIBS_CACHE"
-                        "GRENADINE_GITLIBS_CACHE")
+  (or (environment-path "GOBB_GITLIBS_DIR"
+                        "GRENADINE_GITLIBS_DIR")
       (when-let [root (not-empty (os.Getenv "GITLIBS"))]
         (path:filepath.Join root "gobb"))
       (path:filepath.Join (cache-root) "gitlibs")))

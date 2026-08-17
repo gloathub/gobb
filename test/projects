@@ -164,24 +164,24 @@ EOF
 
 check "Git dependency and resource" \
   '[:git-dependency "git resource\n"]' \
-  env GOBB_GITLIBS_CACHE="$tmp/gitlibs-cache" \
-      GRENADINE_GITLIBS_CACHE="$tmp/ignored-shared-gitlibs" \
+  env GOBB_GITLIBS_DIR="$tmp/gitlibs-cache" \
+      GRENADINE_GITLIBS_DIR="$tmp/ignored-shared-gitlibs" \
   "$GOBB" --config "$tmp/git-project.edn" \
   -e "(require '[fixture.git :as fixture]) (prn (fixture/value))"
 [[ -d "$tmp/gitlibs-cache" ]] ||
-  fail "GOBB_GITLIBS_CACHE was not used for the Git dependency"
+  fail "GOBB_GITLIBS_DIR was not used for the Git dependency"
 [[ ! -e "$tmp/ignored-shared-gitlibs" ]] ||
-  fail "GOBB_GITLIBS_CACHE did not override GRENADINE_GITLIBS_CACHE"
-env GOBB_GITLIBS_CACHE="$tmp/gitlibs-cache" \
+  fail "GOBB_GITLIBS_DIR did not override GRENADINE_GITLIBS_DIR"
+env GOBB_GITLIBS_DIR="$tmp/gitlibs-cache" \
   "$GOBB" --config "$tmp/git-project.edn" prepare
 
 check "shared Git dependency cache" \
   '[:git-dependency "git resource\n"]' \
-  env GRENADINE_GITLIBS_CACHE="$tmp/shared-gitlibs-cache" \
+  env GRENADINE_GITLIBS_DIR="$tmp/shared-gitlibs-cache" \
   "$GOBB" --config "$tmp/git-project.edn" \
   -e "(require '[fixture.git :as fixture]) (prn (fixture/value))"
 [[ -d "$tmp/shared-gitlibs-cache" ]] ||
-  fail "GRENADINE_GITLIBS_CACHE was not used for the Git dependency"
+  fail "GRENADINE_GITLIBS_DIR was not used for the Git dependency"
 
 maven_root="$tmp/maven-repository/fixture/maven/1.0.0"
 transitive_root="$tmp/maven-repository/fixture/transitive/1.0.0"
@@ -332,7 +332,7 @@ check "require-deps Gobb Maven repository environment" \
   fail "GOBB_MAVEN_REPOSITORY did not override GRENADINE_MAVEN_REPOSITORY"
 
 gist_revision=0123456789abcdef0123456789abcdef01234567
-gist_cache="$tmp/gist-cache/gist/fixture/abc123/$gist_revision"
+gist_cache="$tmp/gist-gitlibs/gist/fixture/abc123/$gist_revision"
 mkdir -p "$gist_cache"
 cat > "$gist_cache/mathy.clj" <<'EOF'
 (ns mathy)
@@ -342,10 +342,9 @@ EOF
 
 check "clojurestar.deps require-deps pinned Gist cache" \
   '42' \
-  "$GOBB" -e \
+  env GOBB_GITLIBS_DIR="$tmp/gist-gitlibs" "$GOBB" -e \
   "(require '[clojurestar.deps :refer [require-deps]])
    (require-deps
-    {:cache-dir \"$tmp/gist-cache\"}
     '[\"gist:fixture/abc123/mathy.clj@$gist_revision\"
       :refer [add sub]])
    (sub (add 20 30) 8)"
