@@ -242,14 +242,32 @@ check "clojurestar.deps runtime dependency" \
 
 check "clojurestar.deps require-deps Maven dependency" \
   '[:maven-dependency :transitive-dependency "maven resource\n"]' \
+  env GRENADINE_LOCAL_REPOSITORY="$tmp/ignored-m2" \
   bash -c \
   'cd "$1" && "$2" -e "$3"' \
   _ "$tmp" "$GOBB" \
   "(require '[clojurestar.deps :refer [require-deps]])
    (require-deps
     {:mvn/local-repo \"./runtime-m2\"}
+   '[\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
+   (prn (fixture/value))"
+[[ ! -e "$tmp/ignored-m2" ]] ||
+  fail ":mvn/local-repo did not override GRENADINE_LOCAL_REPOSITORY"
+
+mkdir -p "$tmp/environment-m2"
+cp -R "$tmp/maven-repository/fixture" "$tmp/environment-m2/"
+check "require-deps Maven repository environment" \
+  '[:maven-dependency :transitive-dependency "maven resource\n"]' \
+  env GRENADINE_LOCAL_REPOSITORY="./environment-m2" \
+  bash -c \
+  'cd "$1" && "$2" -e "$3"' \
+  _ "$tmp" "$GOBB" \
+  "(require '[clojurestar.deps :refer [require-deps]])
+   (require-deps
     '[\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
    (prn (fixture/value))"
+[[ -f "$tmp/environment-m2/fixture/maven/1.0.0/maven-1.0.0.d/.gobb-extracted" ]] ||
+  fail "GRENADINE_LOCAL_REPOSITORY was not used by require-deps"
 
 gist_revision=0123456789abcdef0123456789abcdef01234567
 gist_cache="$tmp/gist-cache/gist/fixture/abc123/$gist_revision"

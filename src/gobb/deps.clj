@@ -11,12 +11,19 @@
 
 (defn current-basis [] @basis)
 
+(defn- local-repo
+  [explicit]
+  (or explicit
+      (let [repository (System/getenv "GRENADINE_LOCAL_REPOSITORY")]
+        (when (seq repository) repository))))
+
 (defn add-libs
   ([libs] (add-libs libs nil))
   ([libs opts]
-   (let [deps-map (cond-> {:deps libs}
-                    (:local-repo opts)
-                    (assoc :mvn/local-repo (:local-repo opts))
+   (let [repository (local-repo (:local-repo opts))
+         deps-map (cond-> {:deps libs}
+                    repository
+                    (assoc :mvn/local-repo repository)
 
                     (:repos opts)
                     (assoc :mvn/repos (:repos opts)))]
@@ -32,13 +39,15 @@
 (defn add-deps
   ([deps-map] (add-deps deps-map nil))
   ([deps-map opts]
-   (project/add-deps!
-    (cond-> deps-map
-      (:local-repo opts)
-      (assoc :mvn/local-repo (:local-repo opts))
+   (let [repository (local-repo (or (:local-repo opts)
+                                    (:mvn/local-repo deps-map)))]
+     (project/add-deps!
+      (cond-> deps-map
+        repository
+        (assoc :mvn/local-repo repository)
 
-      (:repos opts)
-      (assoc :mvn/repos (:repos opts))))
+        (:repos opts)
+        (assoc :mvn/repos (:repos opts)))))
    (swap! basis merge (or (:deps deps-map) {}))
    nil))
 
