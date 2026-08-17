@@ -14,8 +14,10 @@
 (defn- local-repo
   [explicit]
   (or explicit
-      (let [repository (System/getenv "GRENADINE_LOCAL_REPOSITORY")]
-        (when (seq repository) repository))))
+      (let [dialect (System/getenv "GOBB_MAVEN_REPOSITORY")
+            shared (System/getenv "GRENADINE_MAVEN_REPOSITORY")]
+        (or (when (seq dialect) dialect)
+            (when (seq shared) shared)))))
 
 (defn add-libs
   ([libs] (add-libs libs nil))

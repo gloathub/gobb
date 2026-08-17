@@ -164,16 +164,31 @@ EOF
 
 check "Git dependency and resource" \
   '[:git-dependency "git resource\n"]' \
-  env GOBB_CACHE="$tmp/cache" \
+  env GOBB_GITLIBS_CACHE="$tmp/gitlibs-cache" \
+      GRENADINE_GITLIBS_CACHE="$tmp/ignored-shared-gitlibs" \
   "$GOBB" --config "$tmp/git-project.edn" \
   -e "(require '[fixture.git :as fixture]) (prn (fixture/value))"
-env GOBB_CACHE="$tmp/cache" \
+[[ -d "$tmp/gitlibs-cache" ]] ||
+  fail "GOBB_GITLIBS_CACHE was not used for the Git dependency"
+[[ ! -e "$tmp/ignored-shared-gitlibs" ]] ||
+  fail "GOBB_GITLIBS_CACHE did not override GRENADINE_GITLIBS_CACHE"
+env GOBB_GITLIBS_CACHE="$tmp/gitlibs-cache" \
   "$GOBB" --config "$tmp/git-project.edn" prepare
+
+check "shared Git dependency cache" \
+  '[:git-dependency "git resource\n"]' \
+  env GRENADINE_GITLIBS_CACHE="$tmp/shared-gitlibs-cache" \
+  "$GOBB" --config "$tmp/git-project.edn" \
+  -e "(require '[fixture.git :as fixture]) (prn (fixture/value))"
+[[ -d "$tmp/shared-gitlibs-cache" ]] ||
+  fail "GRENADINE_GITLIBS_CACHE was not used for the Git dependency"
 
 maven_root="$tmp/maven-repository/fixture/maven/1.0.0"
 transitive_root="$tmp/maven-repository/fixture/transitive/1.0.0"
+spec_root="$tmp/maven-repository/org/clojure/spec.alpha/1.0.0"
 mkdir -p "$maven_root"
 mkdir -p "$transitive_root"
+mkdir -p "$spec_root"
 (
   cd "$projects/maven-lib/src"
   zip -qr "$maven_root/maven-1.0.0.jar" .
@@ -185,6 +200,10 @@ mkdir -p "$transitive_root"
 (
   cd "$projects/maven-transitive/src"
   zip -qr "$transitive_root/transitive-1.0.0.jar" .
+)
+(
+  cd "$projects/maven-spec/src"
+  zip -qr "$spec_root/spec.alpha-1.0.0.jar" .
 )
 cat > "$maven_root/maven-1.0.0.pom" <<'EOF'
 <project>
@@ -198,6 +217,11 @@ cat > "$maven_root/maven-1.0.0.pom" <<'EOF'
       <artifactId>transitive</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>org.clojure</groupId>
+      <artifactId>clojure</artifactId>
+      <version>1.12.4</version>
+    </dependency>
   </dependencies>
 </project>
 EOF
@@ -209,21 +233,41 @@ cat > "$transitive_root/transitive-1.0.0.pom" <<'EOF'
   <version>1.0.0</version>
 </project>
 EOF
+cat > "$spec_root/spec.alpha-1.0.0.pom" <<'EOF'
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.clojure</groupId>
+  <artifactId>spec.alpha</artifactId>
+  <version>1.0.0</version>
+  <dependencies>
+    <dependency>
+      <groupId>org.clojure</groupId>
+      <artifactId>clojure</artifactId>
+      <version>1.12.4</version>
+    </dependency>
+  </dependencies>
+</project>
+EOF
 cat > "$tmp/maven-project.edn" <<EOF
 {:mvn/local-repo "./m2"
  :mvn/repos {"central" {:url "file://$tmp/maven-repository"}}
- :deps {fixture/maven {:mvn/version "1.0.0"}}}
+ :deps {fixture/maven {:mvn/version "1.0.0"}
+        org.clojure/spec.alpha {:mvn/version "1.0.0"}}}
 EOF
 
 check "Maven dependency and resource without a JVM" \
-  '[:maven-dependency :transitive-dependency "maven resource\n"]' \
+  '[[:maven-dependency :transitive-dependency "maven resource\n"] :explicit-spec]' \
   env GOBB_CACHE="$tmp/cache" \
   "$GOBB" --config "$tmp/maven-project.edn" \
-  -e "(require '[fixture.maven :as fixture]) (prn (fixture/value))"
+  -e "(require '[fixture.maven :as fixture] '[clojure.spec.alpha :as spec]) (prn [(fixture/value) spec/marker])"
 [[ -f "$tmp/m2/fixture/maven/1.0.0/maven-1.0.0.jar" ]] ||
   fail ":mvn/local-repo did not receive the Maven artifact"
 [[ -f "$tmp/m2/fixture/transitive/1.0.0/transitive-1.0.0.jar" ]] ||
   fail ":mvn/local-repo did not receive the transitive Maven artifact"
+[[ -f "$tmp/m2/org/clojure/spec.alpha/1.0.0/spec.alpha-1.0.0.jar" ]] ||
+  fail "explicit spec.alpha did not receive its Maven artifact"
+[[ ! -e "$tmp/m2/org/clojure/clojure" ]] ||
+  fail "host-provided Clojure was resolved as a Maven artifact"
 env GOBB_CACHE="$tmp/cache" \
   "$GOBB" --config "$tmp/maven-project.edn" prepare
 
@@ -242,7 +286,7 @@ check "clojurestar.deps runtime dependency" \
 
 check "clojurestar.deps require-deps Maven dependency" \
   '[:maven-dependency :transitive-dependency "maven resource\n"]' \
-  env GRENADINE_LOCAL_REPOSITORY="$tmp/ignored-m2" \
+  env GRENADINE_MAVEN_REPOSITORY="$tmp/ignored-m2" \
   bash -c \
   'cd "$1" && "$2" -e "$3"' \
   _ "$tmp" "$GOBB" \
@@ -252,13 +296,13 @@ check "clojurestar.deps require-deps Maven dependency" \
    '[\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
    (prn (fixture/value))"
 [[ ! -e "$tmp/ignored-m2" ]] ||
-  fail ":mvn/local-repo did not override GRENADINE_LOCAL_REPOSITORY"
+  fail ":mvn/local-repo did not override GRENADINE_MAVEN_REPOSITORY"
 
 mkdir -p "$tmp/environment-m2"
 cp -R "$tmp/maven-repository/fixture" "$tmp/environment-m2/"
 check "require-deps Maven repository environment" \
   '[:maven-dependency :transitive-dependency "maven resource\n"]' \
-  env GRENADINE_LOCAL_REPOSITORY="./environment-m2" \
+  env GRENADINE_MAVEN_REPOSITORY="./environment-m2" \
   bash -c \
   'cd "$1" && "$2" -e "$3"' \
   _ "$tmp" "$GOBB" \
@@ -267,7 +311,25 @@ check "require-deps Maven repository environment" \
     '[\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
    (prn (fixture/value))"
 [[ -f "$tmp/environment-m2/fixture/maven/1.0.0/maven-1.0.0.d/.gobb-extracted" ]] ||
-  fail "GRENADINE_LOCAL_REPOSITORY was not used by require-deps"
+  fail "GRENADINE_MAVEN_REPOSITORY was not used by require-deps"
+
+mkdir -p "$tmp/gobb-environment-m2"
+cp -R "$tmp/maven-repository/fixture" "$tmp/gobb-environment-m2/"
+check "require-deps Gobb Maven repository environment" \
+  '[:maven-dependency :transitive-dependency "maven resource\n"]' \
+  env GOBB_MAVEN_REPOSITORY="./gobb-environment-m2" \
+      GRENADINE_MAVEN_REPOSITORY="./ignored-shared-m2" \
+  bash -c \
+  'cd "$1" && "$2" -e "$3"' \
+  _ "$tmp" "$GOBB" \
+  "(require '[clojurestar.deps :refer [require-deps]])
+   (require-deps
+    '[\"mvn:fixture/maven@1.0.0/fixture.maven\" :as fixture])
+   (prn (fixture/value))"
+[[ -f "$tmp/gobb-environment-m2/fixture/maven/1.0.0/maven-1.0.0.d/.gobb-extracted" ]] ||
+  fail "GOBB_MAVEN_REPOSITORY was not used by require-deps"
+[[ ! -e "$tmp/ignored-shared-m2" ]] ||
+  fail "GOBB_MAVEN_REPOSITORY did not override GRENADINE_MAVEN_REPOSITORY"
 
 gist_revision=0123456789abcdef0123456789abcdef01234567
 gist_cache="$tmp/gist-cache/gist/fixture/abc123/$gist_revision"

@@ -9,6 +9,9 @@
 
 (def task-order-key ::task-order)
 
+(def host-provided-libraries
+  '#{org.clojure/clojure org.clojure/clojurescript})
+
 (defn exists? [path]
   (let [[_ error] (os.Stat path)]
     (nil? error)))
@@ -182,6 +185,18 @@
         (path:filepath.Join home ".cache" "gobb"))
       (path:filepath.Join (os.TempDir) "gobb-cache")))
 
+(defn environment-path
+  [dialect-name shared-name]
+  (or (not-empty (os.Getenv dialect-name))
+      (not-empty (os.Getenv shared-name))))
+
+(defn gitlibs-cache-root []
+  (or (environment-path "GOBB_GITLIBS_CACHE"
+                        "GRENADINE_GITLIBS_CACHE")
+      (when-let [root (not-empty (os.Getenv "GITLIBS"))]
+        (path:filepath.Join root "gobb"))
+      (path:filepath.Join (cache-root) "gitlibs")))
+
 (defn safe-name [value]
   (strings.Map
    (fn [character]
@@ -289,7 +304,7 @@
         {:gobb/project :invalid-git-dependency
          :library library})))
     (let [checkout (path:filepath.Join
-                    (cache-root) "gitlibs"
+                    (gitlibs-cache-root)
                     (safe-name library)
                     (safe-name revision))]
       (when-not (exists? checkout)
@@ -506,7 +521,10 @@
          (remove #(contains? inherited-exclusions (first %))))))
 
 (defn maven-repository-root [config root]
-  (if-let [repository (:mvn/local-repo config)]
+  (if-let [repository (or (:mvn/local-repo config)
+                          (environment-path
+                           "GOBB_MAVEN_REPOSITORY"
+                           "GRENADINE_MAVEN_REPOSITORY"))]
     (absolute
      (if (path:filepath.IsAbs repository)
        repository
@@ -549,7 +567,8 @@
 
 (defn resolve-dependency! [paths seen config root [library coordinate]]
   (let [key [library coordinate root]]
-    (when-not (contains? @seen key)
+    (when (and (not (contains? host-provided-libraries library))
+               (not (contains? @seen key)))
       (swap! seen conj key)
       (cond
         (:local/root coordinate)
