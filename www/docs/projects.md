@@ -64,14 +64,39 @@ Maven resolution uses `curl` and `unzip` on the native host. They are only
 needed when a project declares Maven dependencies; installing and running Gobb
 itself does not require them.
 
+For dependency-acquiring namespace imports, use the portable facade:
+
+```clojure
+(require '[clojurestar.deps :refer [require-deps]])
+
+(require-deps
+ ["mvn:dev.weavejester/medley@1.10.0/medley.core" :as medley])
+```
+
+Literal vectors use require-style syntax without quoting. Quoted vectors remain
+supported. An optional leading map accepts `:mvn/local-repo` and `:cache-dir`;
+libspecs accept `:as` or explicit `:refer [...]`.
+
+`org.clojure/clojure` and `org.clojure/clojurescript` are supplied by Gobb and
+terminate dependency expansion. Directly declared libraries such as
+`org.clojure/spec.alpha` are still resolved normally.
+
 ## Cache
 
-Git checkouts, Maven artifacts, and extracted sources use:
+The default Gobb cache root is selected from:
 
 1. `GOBB_CACHE`;
 2. `$XDG_CACHE_HOME/gobb`;
 3. `$HOME/.cache/gobb`;
 4. the operating-system temporary directory.
+
+Maven artifacts use an explicit `:mvn/local-repo`, then
+`GOBB_MAVEN_REPOSITORY`, then `GRENADINE_MAVEN_REPOSITORY`, or the `m2`
+directory beneath that default cache root.
+
+Git checkouts use `GOBB_GITLIBS_CACHE`, then `GRENADINE_GITLIBS_CACHE`, then a
+`gobb` directory under `GITLIBS`, or the `gitlibs` directory beneath the default
+cache root.
 
 Run `gobb prepare` to resolve and cache a project's dependencies without
 executing code. Inspect the result with:

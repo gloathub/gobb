@@ -262,6 +262,31 @@ portable Clojure source can be loaded; JVM bytecode-only libraries remain
 outside Gobb's architecture. Maven dependency resolution additionally uses
 `curl` and `unzip` on the native host.
 
+Scripts can acquire and import Maven or Gist dependencies through the portable
+ClojureStar facade:
+
+```clojure
+(require '[clojurestar.deps :refer [require-deps]])
+
+(require-deps
+ ["mvn:dev.weavejester/medley@1.10.0/medley.core" :as medley])
+
+(println (medley/index-by :id [{:id 1} {:id 2}]))
+```
+
+Literal libspec vectors do not need quoting; quoted vectors remain compatible.
+Libspecs accept `:as` or an explicit `:refer [...]` list.
+
+An explicit `:mvn/local-repo` takes precedence over
+`GOBB_MAVEN_REPOSITORY`, then `GRENADINE_MAVEN_REPOSITORY`; otherwise Maven
+artifacts use the `m2` directory under the normal Gobb cache. Git checkouts use
+`GOBB_GITLIBS_CACHE`, then `GRENADINE_GITLIBS_CACHE`, then a `gobb` directory
+under `GITLIBS`, before falling back to the normal Gobb cache.
+
+Gobb supplies `org.clojure/clojure` and `org.clojure/clojurescript`, so those
+coordinates and their transitive trees are not acquired. Explicit dependencies
+such as `org.clojure/spec.alpha` remain ordinary coordinates.
+
 ## Tasks and Processes
 
 Gobb runs BB-style task graphs from `bb.edn`, including initialization,
