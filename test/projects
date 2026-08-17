@@ -345,7 +345,7 @@ check "clojurestar.deps require-deps pinned Gist cache" \
   env GOBB_GITLIBS_DIR="$tmp/gist-gitlibs" "$GOBB" -e \
   "(require '[clojurestar.deps :refer [require-deps]])
    (require-deps
-    '[\"gist:fixture/abc123/mathy.clj@$gist_revision\"
+    '[\"gist:fixture/abc123/$gist_revision/mathy.clj\"
       :refer [add sub]])
    (sub (add 20 30) 8)"
 

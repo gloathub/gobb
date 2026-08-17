@@ -77,6 +77,8 @@ Literal vectors use require-style syntax without quoting. Quoted vectors remain
 supported. An optional leading map accepts `:mvn/local-repo` and
 `:gitlibs/dir`; `:cache-dir` remains a compatibility alias for the Gist cache
 root. Libspecs accept `:as` or explicit `:refer [...]`.
+A pinned Gist file accepts either `gist:<owner>/<id>/<file>@<revision>` or
+`gist:<owner>/<id>/<revision>/<file>`; both forms use the same cache entry.
 
 `org.clojure/clojure` and `org.clojure/clojurescript` are supplied by Gobb and
 terminate dependency expansion. Directly declared libraries such as

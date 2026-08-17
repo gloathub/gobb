@@ -278,6 +278,8 @@ Literal libspec vectors do not need quoting; quoted vectors remain compatible.
 Libspecs accept `:as` or an explicit `:refer [...]` list. An optional leading
 map accepts `:mvn/local-repo` and `:gitlibs/dir`; `:cache-dir` remains a
 compatibility alias for the Gist cache root.
+A pinned Gist file accepts either `gist:<owner>/<id>/<file>@<revision>` or
+`gist:<owner>/<id>/<revision>/<file>`; both forms use the same cache entry.
 
 An explicit `:mvn/local-repo` takes precedence over
 `GOBB_MAVEN_REPOSITORY`, then `GRENADINE_MAVEN_REPOSITORY`; otherwise Maven
