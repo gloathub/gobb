@@ -188,9 +188,7 @@
   {:id :filesystem/write
    :area :filesystem
    :description "Write a deterministic filesystem effect"
-   :args ["-e" "(spit \"effect.txt\" \"42\")"]
-   :expect :difference
-   :rationale "Glojure's core spit host adapter is not linked into Gobb yet"}
+   :args ["-e" "(spit \"effect.txt\" \"42\")"]}
 
   {:id :compiled/main
    :area :compiled-programs
