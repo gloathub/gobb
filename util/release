@@ -118,6 +118,20 @@ check_version() {
   fi
 }
 
+check_glojure() {
+  [[ -n ${GLOJURE_DIR:-} ]] || return
+  [[ -d $GLOJURE_DIR ]] || {
+    echo "release: GLOJURE_DIR does not exist: $GLOJURE_DIR" >&2
+    exit 1
+  }
+  git -C "$GLOJURE_DIR" diff --quiet --ignore-submodules -- &&
+    git -C "$GLOJURE_DIR" diff --cached --quiet --ignore-submodules -- &&
+    [[ -z $(git -C "$GLOJURE_DIR" ls-files --others --exclude-standard) ]] || {
+      echo "release: GLOJURE_DIR must be a clean checkout: $GLOJURE_DIR" >&2
+      exit 1
+    }
+}
+
 release() {
   local tag tag_commit resume unexpected
   check_branch
@@ -151,6 +165,7 @@ release() {
     echo "release: release requires a clean worktree" >&2
     exit 1
   }
+  check_glojure
   check_remote
 
   if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
@@ -211,6 +226,7 @@ publish() {
     echo "release: publish requires a clean worktree" >&2
     exit 1
   }
+  check_glojure
 
   if [[ $resume == 1 ]]; then
     echo "* Resuming binary publication from existing build outputs"
