@@ -95,7 +95,7 @@ release_notes() {
 check_branch() {
   local branch
   branch=$(git branch --show-current)
-  [[ $branch == main ]] || {
+  [[ $branch == main || ${RELEASE_ALLOW_BRANCH:-0} == 1 ]] || {
     echo "release: releases must be made from main, not $branch" >&2
     exit 1
   }

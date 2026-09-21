@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+top=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+release=$top/util/release
+version=9.8.7
+temporary=$(mktemp -d)
+trap 'rm -rf -- "$temporary"' EXIT
+
+dry_run=$(
+  make -C "$top" --no-print-directory -n release \
+    v="$version" a=1
+)
+grep -Fq "RELEASE_ALLOW_BRANCH='1'" <<< "$dry_run"
+grep -Fq "'$release' release '$version'" <<< "$dry_run"
+grep -Fq "'$release' publish '$version'" <<< "$dry_run"
+
+if make -C "$top" --no-print-directory -n release \
+  v="$version" a=2 >/dev/null 2>&1; then
+  echo 'release accepted an invalid a value' >&2
+  exit 1
+fi
+
+repo=$temporary/repo
+mkdir -p "$repo/util"
+cp "$release" "$repo/util/release"
+printf '%s\n' "$version" > "$repo/VERSION"
+printf '%s\n' \
+  "- version: $version" \
+  '  date:    test' \
+  '  changes:' \
+  '  - Test release' > "$repo/Changes"
+
+git init --quiet --initial-branch=release-test "$repo"
+git -C "$repo" config user.name 'Release Test'
+git -C "$repo" config user.email release-test@example.com
+git -C "$repo" add -A
+git -C "$repo" commit --quiet -m Initial
+
+set +e
+blocked=$(
+  cd "$repo" &&
+    RELEASE_SKIP_REMOTE_CHECK=1 \
+      "$repo/util/release" release "$version" 2>&1
+)
+blocked_status=$?
+set -e
+[[ $blocked_status -ne 0 ]]
+grep -Fq 'releases must be made from main' <<< "$blocked"
+
+set +e
+allowed=$(
+  cd "$repo" &&
+    RELEASE_ALLOW_BRANCH=1 RELEASE_SKIP_REMOTE_CHECK=1 \
+      "$repo/util/release" release "$version" 2>&1
+)
+allowed_status=$?
+set -e
+[[ $allowed_status -ne 0 ]]
+if grep -Fq 'releases must be made from main' <<< "$allowed"; then
+  echo 'release branch override was ignored' >&2
+  exit 1
+fi
+
+echo 'release argument checks passed'

@@ -106,6 +106,11 @@ GOBB-WASM := $(TOP)/www/docs/repl/gobb.wasm
 WASM-EXEC := $(TOP)/www/docs/repl/wasm_exec.js
 RELEASE := $(TOP)/util/release
 RELEASE-DIST := $(TOP)/util/release-dist
+RELEASE-VERSION := $(strip $(or \
+  $(if $(filter command line,$(origin VERSION)),$(VERSION)),\
+  $(if $(filter command line,$(origin v)),$(v))))
+RELEASE-ALLOW-BRANCH := $(if $(and \
+  $(filter command line,$(origin a)),$(filter 1,$(a))),1,0)
 DIST := $(TOP)/dist
 RELEASE-BUILD := $(TOP)/.cache/release
 SMOKE-DIR := $(TOP)/.cache/smoke
@@ -788,7 +793,8 @@ test: \
   $(BABASHKA-CLI-DEP) \
   $(CLOJURE-SOURCE-DEP) \
   smoke \
-  capability-test
+  capability-test \
+  test-release
 	$Q GOBB='$(GOBB)' BB='$(BB)' test/gobb
 	$Q GOBB='$(GOBB)' BB='$(BB)' test/fs
 	$Q GOBB='$(GOBB)' BB='$(BB)' test/java-io
@@ -876,15 +882,15 @@ _compat: $(GOBB) $(BB) $(GLOAT) $(COMPAT-FIXTURES) $(COMPAT-RUNNER)
 	@$(ECHO)
 
 release-prep:
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
-	$Q '$(RELEASE)' prepare '$(VERSION)'
+	@$(if $(RELEASE-VERSION),,\
+	  $(error VERSION or v is required on the command line))
+	$Q '$(RELEASE)' prepare '$(RELEASE-VERSION)'
 
 release-dist: $(SOURCE-STAGE-STAMP) $(GLOAT)
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
+	@$(if $(RELEASE-VERSION),,\
+	  $(error VERSION or v is required on the command line))
 	$Q '$(RELEASE-DIST)' \
-	  '$(VERSION)' \
+	  '$(RELEASE-VERSION)' \
 	  '$(GLOAT)' \
 	  '$(SOURCE-STAGE)' \
 	  '$(BABASHKA-SOURCE)' \
@@ -893,18 +899,30 @@ release-dist: $(SOURCE-STAGE-STAMP) $(GLOAT)
 	  '$(RELEASE-BUILD)'
 
 release: $(GH) $(WASMTIME)
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
-	$Q '$(RELEASE)' release '$(VERSION)'
-	$Q GH='$(GH)' WASMTIME='$(WASMTIME)' \
-	  '$(RELEASE)' publish '$(VERSION)'
+	@$(if $(RELEASE-VERSION),,\
+	  $(error VERSION or v is required on the command line))
+	@$(if $(and $(filter command line,$(origin a)),\
+	              $(filter-out 1,$(a))),\
+	  $(error a must be 1 when specified),)
+	$Q RELEASE_ALLOW_BRANCH='$(RELEASE-ALLOW-BRANCH)' \
+	  '$(RELEASE)' release '$(RELEASE-VERSION)'
+	$Q RELEASE_ALLOW_BRANCH='$(RELEASE-ALLOW-BRANCH)' \
+	  GH='$(GH)' WASMTIME='$(WASMTIME)' \
+	  '$(RELEASE)' publish '$(RELEASE-VERSION)'
 	$Q $(MAKE) publish-www
 
 publish-release: $(GH) $(WASMTIME)
-	@$(if $(filter command line,$(origin VERSION)),,\
-	  $(error VERSION is required on the command line))
-	$Q GH='$(GH)' WASMTIME='$(WASMTIME)' \
-	  '$(RELEASE)' publish '$(VERSION)'
+	@$(if $(RELEASE-VERSION),,\
+	  $(error VERSION or v is required on the command line))
+	@$(if $(and $(filter command line,$(origin a)),\
+	              $(filter-out 1,$(a))),\
+	  $(error a must be 1 when specified),)
+	$Q RELEASE_ALLOW_BRANCH='$(RELEASE-ALLOW-BRANCH)' \
+	  GH='$(GH)' WASMTIME='$(WASMTIME)' \
+	  '$(RELEASE)' publish '$(RELEASE-VERSION)'
+
+test-release:
+	$Q test/release
 
 source-ledger: $(SOURCE-STAGE-STAMP)
 	@cat '$(SOURCE-STAGE)/ledger.edn'

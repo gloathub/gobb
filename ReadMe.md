@@ -349,10 +349,11 @@ WASI, and browser-Wasm executables.
 | `inventory` | Generate and validate the complete machine-readable BB surface ledger and website report. |
 | `repl-wasm` | Compile the Babashka-derived browser REPL and install its Go Wasm runtime. |
 | `source-ledger` | Print the generated Babashka namespace compatibility ledger. |
-| `release-prep VERSION=X.Y.Z` | Update `VERSION` and prepend generated release notes to `Changes`. |
-| `release-dist VERSION=X.Y.Z` | Build the cross-platform release archives and checksums. |
-| `release VERSION=X.Y.Z` | Version, commit, tag, push, publish binaries, and publish the website. |
-| `publish-release VERSION=X.Y.Z` | Retry the tagged binary GitHub release stage. |
+| `release-prep v=X.Y.Z` | Update `VERSION` and prepend generated release notes to `Changes`. |
+| `release-dist v=X.Y.Z` | Build the cross-platform release archives and checksums. |
+| `release v=X.Y.Z [a=1]` | Version, commit, tag, push, publish binaries, and publish the website. |
+| `publish-release v=X.Y.Z [a=1]` | Retry the tagged binary GitHub release stage. |
+| `test-release` | Test release arguments and branch policy. |
 | `site` | Build the MkDocs website in strict mode. |
 | `serve` | Serve the website locally with live reload. |
 | `publish` | Build and publish the website to the `gh-pages` branch. |
@@ -389,18 +390,25 @@ Gobb builds release binaries for:
 Create and push the source release:
 
 ```bash
-make release VERSION=0.1.5
+make release v=0.1.9
 ```
 
 `make release` updates `VERSION` and `Changes`, commits the version, creates an
 annotated tag, and atomically pushes `main` and the tag. It then tests and
 publishes the binary archives before publishing the website.
 
+Use `VERSION=0.1.9` as the long-form version argument.
+Add `a=1` to release from the current branch instead of requiring `main`:
+
+```bash
+make release v=0.1.9 a=1
+```
+
 If a later stage fails after the source release is pushed, retry that stage
 directly without creating another version or tag:
 
 ```bash
-make publish-release VERSION=0.1.5
+make publish-release v=0.1.9
 make publish-www
 ```
 
