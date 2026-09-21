@@ -1,7 +1,7 @@
-(ns babashka.curl
+(ns gobb.curl
   (:refer-clojure :exclude [get])
   (:require [babashka.fs :as fs]
-            [babashka.process :as process]))
+            [gobb.process :as process]))
 
 (def ^:dynamic *defaults*
   {:compressed true
@@ -178,7 +178,11 @@
     :else "babashka.curl: error"))
 
 (defn request [request-options]
-  (let [options (merge *defaults* request-options)
+  (let [defaults (if-let [value
+                          (ns-resolve 'babashka.curl '*defaults*)]
+                   @value
+                   *defaults*)
+        options (merge defaults request-options)
         header-file
         (fs/create-temp-file
          {:prefix "gobb-curl-"
@@ -262,3 +266,15 @@
    (request (assoc (or options {})
                    :url url
                    :method :patch))))
+
+(defn install! []
+  (let [target (or (find-ns 'babashka.curl)
+                   (create-ns 'babashka.curl))]
+    (doseq [[name source] (ns-publics 'gobb.curl)
+            :when (not= name 'install!)]
+      (when-not (contains? (ns-interns target) name)
+        (ns-unmap target name))
+      (let [target-var (intern target name (var-get source))]
+        (alter-meta! target-var
+                     merge
+                     (dissoc (meta source) :ns :name))))))

@@ -1,6 +1,6 @@
-(ns babashka.http-client
+(ns gobb.http-client
   (:refer-clojure :exclude [get])
-  (:require [babashka.curl :as curl]
+  (:require [gobb.curl :as curl]
             [gobb.capabilities :as capabilities]))
 
 (def default-client-opts
@@ -173,3 +173,15 @@
    (request (assoc (or options {})
                    :uri uri
                    :method :put))))
+
+(defn install! []
+  (let [target (or (find-ns 'babashka.http-client)
+                   (create-ns 'babashka.http-client))]
+    (doseq [[name source] (ns-publics 'gobb.http-client)
+            :when (not= name 'install!)]
+      (when-not (contains? (ns-interns target) name)
+        (ns-unmap target name))
+      (let [target-var (intern target name (var-get source))]
+        (alter-meta! target-var
+                     merge
+                     (dissoc (meta source) :ns :name))))))

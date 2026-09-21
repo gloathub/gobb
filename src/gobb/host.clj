@@ -1131,6 +1131,10 @@
      "  (alter-var-root #'*err* (constantly os.Stderr))\n"
      "  (alter-var-root #'*command-line-args*\n"
      "                  (constantly (seq gobb-argv)))\n"
+     "  (doseq [namespace '[gobb.clj-yaml gobb.curl\n"
+     "                      gobb.http-client gobb.process]]\n"
+     "    (when-let [install (ns-resolve namespace 'install!)]\n"
+     "      (install)))\n"
      "  (binding [*ns* (or (find-ns 'user) (create-ns 'user))\n"
      "            *file* \"NO_SOURCE_PATH\"]\n"
      "    (apply gobb-user-main gobb-argv)))\n")))

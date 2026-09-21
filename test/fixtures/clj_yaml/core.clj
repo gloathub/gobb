@@ -31,6 +31,10 @@
                :load-all true)
    :stream (yaml/parse-stream
             (java.io.StringReader. "streamed: [3, 4]\n"))
+   :stream-output
+   (let [output (java.io.StringWriter.)]
+     (yaml/generate-stream output {:streamed [3 4]})
+     (yaml/parse-string (str output)))
    :roundtrip
    (yaml/parse-string
    (yaml/generate-string

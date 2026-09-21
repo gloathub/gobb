@@ -1,4 +1,4 @@
-(ns babashka.process
+(ns gobb.process
   (:require [babashka.tasks :as tasks]
             [gobb.capabilities :as capabilities]
             [gobb.host :as host]))
@@ -71,7 +71,10 @@
   (let [previous-result (when prev @prev)
         options
         (cond-> (normalize-options
-                 (merge *defaults*
+                 (merge (if-let [defaults
+                                 (ns-resolve 'babashka.process '*defaults*)]
+                          @defaults
+                          *defaults*)
                         {:out :string
                          :err :string}
                         opts
@@ -194,3 +197,15 @@
 
 (defn exec [& _]
   (capabilities/unsupported! :process :replace-image))
+
+(defn install! []
+  (let [target (or (find-ns 'babashka.process)
+                   (create-ns 'babashka.process))]
+    (doseq [[name source] (ns-publics 'gobb.process)
+            :when (not= name 'install!)]
+      (when-not (contains? (ns-interns target) name)
+        (ns-unmap target name))
+      (let [target-var (intern target name (var-get source))]
+        (alter-meta! target-var
+                     merge
+                     (dissoc (meta source) :ns :name))))))

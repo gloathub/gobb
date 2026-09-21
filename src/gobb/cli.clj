@@ -2,7 +2,11 @@
   (:require [babashka.impl.exceptions]
             [babashka.pods :as pods]
             [gobb.build-sources :as build-sources]
+            [gobb.clj-yaml :as clj-yaml]
+            [gobb.curl :as curl]
             [gobb.host :as host]
+            [gobb.http-client :as http-client]
+            [gobb.process :as process]
             [gobb.project :as project]
             [gobb.repl :as repl]
             [gobb.servers :as servers]
@@ -183,7 +187,21 @@
 
 (defn selected-build-runtime [source provided]
   (let [initial (for [namespace (keys build-sources/sources)
-                      :when (strings.Contains source (str namespace))]
+                      :when (or
+                             (strings.Contains source (str namespace))
+                             (and (= namespace 'gobb.clj-yaml)
+                                  (strings.Contains source
+                                                    "clj-yaml.core"))
+                             (and (= namespace 'gobb.process)
+                                  (strings.Contains source
+                                                    "babashka.process"))
+                             (and (= namespace 'gobb.curl)
+                                  (strings.Contains source
+                                                    "babashka.curl"))
+                             (and (= namespace 'gobb.http-client)
+                                  (strings.Contains
+                                   source
+                                   "babashka.http-client")))]
                   namespace)]
     (loop [pending (seq initial)
            selected #{}]
@@ -492,6 +510,10 @@
 
 (defn -main [& argv]
   (host/initialize!)
+  (clj-yaml/install!)
+  (curl/install!)
+  (http-client/install!)
+  (process/install!)
   (System/setProperty
    "babashka.version" gobb.version/babashka-version)
   (host/run-main!
