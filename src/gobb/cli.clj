@@ -10,7 +10,29 @@
             [babashka.tasks :as tasks]))
 
 (def usage
-  "Usage: gobb [PROJECT-OPTS] [--init FILE] [-cp PATH|--classpath PATH] -e EXPR [ARGS...]\n       gobb [PROJECT-OPTS] [--init FILE] [-cp PATH|--classpath PATH] -m NS|VAR [ARGS...]\n       gobb [PROJECT-OPTS] [--init FILE] [-cp PATH|--classpath PATH] -x VAR [ARGS...]\n       gobb [PROJECT-OPTS] [-cp PATH|--classpath PATH] --repl\n       gobb [PROJECT-OPTS] --socket-repl [[HOST:]PORT]\n       gobb [PROJECT-OPTS] --nrepl-server [[HOST:]PORT]\n       gobb [PROJECT-OPTS] [--init FILE] [-cp PATH|--classpath PATH] FILE [ARGS...]\n       gobb [PROJECT-OPTS] run [--parallel] [--prn] TASK [ARGS...]\n       gobb [PROJECT-OPTS] tasks\n       gobb [PROJECT-OPTS] build INPUT -o OUTPUT [--platform OS/ARCH]\n       SOURCE | gobb\n\nPROJECT-OPTS:\n  --config FILE       Use an explicit bb.edn or deps.edn\n  --deps-root DIR     Resolve relative project paths from DIR\n  -Sdeps EDN          Merge dependency EDN after project configuration\n  -A ALIASES          Apply comma- or colon-separated aliases")
+  (str
+   "Usage: gobb [PROJECT-OPTS] [--init FILE] "
+   "[-cp PATH|--classpath PATH] -e EXPR [ARGS...]\n"
+   "       gobb [PROJECT-OPTS] [--init FILE] "
+   "[-cp PATH|--classpath PATH] -m NS|VAR [ARGS...]\n"
+   "       gobb [PROJECT-OPTS] [--init FILE] "
+   "[-cp PATH|--classpath PATH] -x VAR [ARGS...]\n"
+   "       gobb [PROJECT-OPTS] [-cp PATH|--classpath PATH] --repl\n"
+   "       gobb [PROJECT-OPTS] --socket-repl [[HOST:]PORT]\n"
+   "       gobb [PROJECT-OPTS] --nrepl-server [[HOST:]PORT]\n"
+   "       gobb [PROJECT-OPTS] [--init FILE] "
+   "[-cp PATH|--classpath PATH] FILE [ARGS...]\n"
+   "       gobb [PROJECT-OPTS] run [--parallel] [--prn] TASK [ARGS...]\n"
+   "       gobb [PROJECT-OPTS] tasks\n"
+   "       gobb [PROJECT-OPTS] build INPUT -o OUTPUT "
+   "[--platform OS/ARCH]\n"
+   "       SOURCE | gobb\n"
+   "       SOURCE | gobb - [ARGS...]\n\n"
+   "PROJECT-OPTS:\n"
+   "  --config FILE       Use an explicit bb.edn or deps.edn\n"
+   "  --deps-root DIR     Resolve relative project paths from DIR\n"
+   "  -Sdeps EDN          Merge dependency EDN after project configuration\n"
+   "  -A ALIASES          Apply comma- or colon-separated aliases"))
 
 (def build-usage
   "Usage: gobb build INPUT -o OUTPUT [--platform OS/ARCH]")
@@ -308,6 +330,12 @@
      {:args args
       :file absolute-file})))
 
+(defn evaluate-stdin [args]
+  (host/evaluate-source
+   (slurp *in*)
+   {:args args
+    :file host/no-source-path}))
+
 (defn stdin-terminal? []
   (github.com:glojurelang:glojure:pkg:repl.IsTerminal))
 
@@ -545,6 +573,9 @@
          (if-let [expression (second argv)]
            (evaluate-expression expression (drop 2 argv))
            (fail! (str (first argv) " requires an expression")))
+
+         (= "-" (first argv))
+         (evaluate-stdin (rest argv))
 
          (contains? #{"-m" "--main"} (first argv))
          (if-let [target (second argv)]

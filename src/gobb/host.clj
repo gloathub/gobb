@@ -292,6 +292,18 @@
   ;; These constructors are emitted by macros in dynamically loaded library
   ;; source. Register them explicitly because Gloat cannot discover host forms
   ;; that appear only after runtime macro expansion.
+  (github.com:glojurelang:glojure:pkg:pkgmap.Set
+   "path/filepath.Abs" path:filepath.Abs)
+  (github.com:glojurelang:glojure:pkg:pkgmap.Set
+   "path/filepath.Dir" path:filepath.Dir)
+  (github.com:glojurelang:glojure:pkg:pkgmap.Set
+   "path/filepath.IsAbs" path:filepath.IsAbs)
+  (github.com:glojurelang:glojure:pkg:pkgmap.Set
+   "path/filepath.Join" path:filepath.Join)
+  (github.com:glojurelang:glojure:pkg:pkgmap.Set
+   "runtime.GOARCH" runtime.GOARCH)
+  (github.com:glojurelang:glojure:pkg:pkgmap.Set
+   "runtime.GOOS" runtime.GOOS)
   (github.com:glojurelang:glojure:pkg:javacompat:arrays.Link)
   (github.com:glojurelang:glojure:pkg:javacompat:base64.Link)
   (github.com:glojurelang:glojure:pkg:javacompat:nio.Link)

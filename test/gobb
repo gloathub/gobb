@@ -47,6 +47,12 @@ check "BB reader feature" ":bb" \
 check "Gobb reader feature" ":gobb" \
   "$GOBB" -e '#?(:gobb :gobb :default :other)'
 
+check "runtime Go package map" '[true true true]' \
+  "$GOBB" -e \
+  '(prn [(boolean (seq runtime.GOOS))
+         (boolean (seq runtime.GOARCH))
+         (boolean? (path:filepath.IsAbs "relative"))])'
+
 check "required source Gobb reader feature" ":gobb" \
   "$GOBB" --classpath test/fixtures/classpath -e \
   "(require '[gobb.fixture.reader-feature :as feature])
@@ -112,6 +118,7 @@ check "classpath resource" '"resource-loaded\n"' \
   -e "(require '[clojure.java.io :as io])
       (slurp (io/resource \"fixture-resource.txt\"))"
 
+# shellcheck disable=SC2016  # $1 expands in the inner shell.
 check "working directory require" "7" \
   bash -c \
   'cd test/fixtures/classpath && "$1" -e "(require '"'"'[gobb.fixture.math-ops :as math]) (math/answer 5)"' \
@@ -151,6 +158,12 @@ clojure_test_output=$(
 
 check "stdin evaluation" "5" \
   bash -c "printf '(+ 2 3)\\n' | \"\$1\"" _ "$GOBB"
+
+# shellcheck disable=SC2016  # $1 expands in the inner shell.
+check "dash stdin arguments" '("alpha" "beta")' \
+  bash -c \
+  'printf '\''(prn *command-line-args*)\n'\'' | "$1" - alpha beta' \
+  _ "$GOBB"
 
 check "file arguments" '("alpha" "beta")' \
   "$GOBB" test/fixtures/args.clj alpha beta
